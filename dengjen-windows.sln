@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{464103D7-C31C-45C7-8AE6-23E2992A189C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dengjen.Core", "src\Dengjen.Core\Dengjen.Core.csproj", "{BD4166BA-A428-4918-AA4E-5D2F84A47323}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F8650730-5B6A-4009-B52F-B4C069CEB060}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dengjen.Core.Tests", "tests\Dengjen.Core.Tests\Dengjen.Core.Tests.csproj", "{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{BD4166BA-A428-4918-AA4E-5D2F84A47323}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD4166BA-A428-4918-AA4E-5D2F84A47323}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD4166BA-A428-4918-AA4E-5D2F84A47323}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD4166BA-A428-4918-AA4E-5D2F84A47323}.Release|Any CPU.Build.0 = Release|Any CPU
+		{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BD4166BA-A428-4918-AA4E-5D2F84A47323} = {464103D7-C31C-45C7-8AE6-23E2992A189C}
+		{63C7FDA6-3A96-4C2F-AB27-94DFCF4071B6} = {F8650730-5B6A-4009-B52F-B4C069CEB060}
+	EndGlobalSection
+EndGlobal
