@@ -44,6 +44,8 @@ Assert ($voices.Count -gt 0) "System.Speech lists $($voices[0])"
 # Saving loads the voice DLL, which stays loaded for the life of the process, so it happens in a
 # child process.
 $wav = Join-Path $env:TEMP 'dengjen-app-smoke.wav'
+# The voice appends one line per SAPI call here, which shows why speech went wrong if it did.
+$env:DENGJEN_SAPI_LOG = Join-Path $env:TEMP 'dengjen-sapi.log'
 $bytes = Start-Job -ArgumentList $voices[0], $wav -ScriptBlock {
     param($Voice, $Path)
     Add-Type -AssemblyName System.Speech
@@ -54,7 +56,9 @@ $bytes = Start-Job -ArgumentList $voices[0], $wav -ScriptBlock {
     $synthesizer.Dispose()
     (Get-Item $Path).Length
 } | Wait-Job | Receive-Job
+if ($bytes -le 16000) { Get-Content $env:DENGJEN_SAPI_LOG -ErrorAction SilentlyContinue | Write-Host }
 Assert ($bytes -gt 16000) "the voice saves speech to a WAV file ($bytes bytes)"
+Remove-Item Env:DENGJEN_SAPI_LOG
 
 $uninstaller = Join-Path $app 'unins000.exe'
 Assert (Test-Path $uninstaller) 'the uninstaller is installed'
