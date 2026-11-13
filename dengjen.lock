@@ -1,0 +1,4 @@
+# The ZirekHQ/dengjen commit whose native libraries the app is built on.
+# scripts/build-natives.sh clones it and builds them with the Rust toolchain
+# that commit pins. Move to a release version once one ships these libraries.
+commit=9d1fa935cc12891350866ffbc0e69122a44bdcc5
