@@ -29,7 +29,10 @@ internal sealed class SapiSpeaker : ISentenceSpeaker, IDisposable
     public static IReadOnlyList<string> InstalledVoices()
     {
         using var synthesizer = new SpeechSynthesizer();
+        // Every language's voices, not only those for the current culture.
+#pragma warning disable CA1304
         return synthesizer.GetInstalledVoices()
+#pragma warning restore CA1304
             .Where(voice => voice.Enabled)
             .Select(voice => voice.VoiceInfo.Name)
             .OrderBy(name => name.StartsWith(DengjenPrefix, StringComparison.Ordinal) ? 0 : 1)
