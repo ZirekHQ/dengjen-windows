@@ -1,6 +1,6 @@
-; Inno Setup script for the Dengjen app for Windows. Installs the app under Program Files with a
-; Start menu entry, then runs the Dengjen SAPI5 voice setup from the ZirekHQ/dengjen release
-; pinned in sapi.lock, so one download gives both the app and the Kurmanji voice that Narrator,
+; Inno Setup script for the Dengjen app for Windows. Runs the Dengjen SAPI5 voice setup from the
+; ZirekHQ/dengjen release pinned in sapi.lock, then installs the app under Program Files with a
+; Start menu entry, so one download gives both the app and the Kurmanji voice that Narrator,
 ; NVDA and JAWS use. The voice keeps its own entry in Installed apps, so removing the app leaves
 ; screen readers speaking. Built by .github/workflows/installer.yaml:
 ;   ISCC /DAppVersion=<x.y.z> /DApp=<published app> /DVoiceSetup=<dengjen-sapi setup.exe> /O<out> dengjen.iss
@@ -46,8 +46,8 @@ UninstallDisplayIcon={app}\Dengjen.exe
 CloseApplications=yes
 
 [Files]
-Source: "{#App}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#VoiceSetup}"; DestName: "dengjen-sapi-setup.exe"; Flags: dontcopy
+Source: "{#App}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\Dengjen"; Filename: "{app}\Dengjen.exe"; Comment: "Hear text read aloud and save it as audio"
@@ -60,21 +60,54 @@ Type: dirifempty; Name: "{app}"
 Type: dirifempty; Name: "{autopf}\Dengjen"
 
 [Code]
-{ The voice setup goes in after the app's files: it installs the Visual C++ runtime it needs and
-  registers the voice. A failure here leaves the app installed, since it can still speak with the
-  other installed voices, and says how to add the voice later. }
+const
+  RestartPending = 3010;  { passed as /RESTARTEXITCODE: voice installed, restart to finish }
+  RestartFirst = 8;       { the voice setup installed nothing: restart, then run it again }
+  VoiceMissing = 100;
+
+var
+  VoiceNeedsRestart: Boolean;
+  VoiceFailed: Boolean;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  Result := 0;
+  if VoiceFailed then
+    Result := VoiceMissing;
+end;
+
+function NeedRestart: Boolean;
+begin
+  Result := VoiceNeedsRestart;
+end;
+
+function RunVoiceSetup(var ResultCode: Integer): Boolean;
+begin
+  ExtractTemporaryFile('dengjen-sapi-setup.exe');
+  Result := Exec(ExpandConstant('{tmp}\dengjen-sapi-setup.exe'),
+    '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTEXITCODE=' + IntToStr(RestartPending),
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+{ Runs at ssInstall because Setup asks NeedRestart before ssPostInstall. A voice failure does
+  not stop the app install. }
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
+  Started: Boolean;
 begin
-  if CurStep <> ssPostInstall then
+  if CurStep <> ssInstall then
     Exit;
   WizardForm.StatusLabel.Caption := 'Installing the Dengjen Kurmanji voice...';
-  ExtractTemporaryFile('dengjen-sapi-setup.exe');
-  if not Exec(ExpandConstant('{tmp}\dengjen-sapi-setup.exe'),
-    '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
-    or (ResultCode <> 0) then
+  Started := RunVoiceSetup(ResultCode);
+  VoiceNeedsRestart := Started and ((ResultCode = RestartPending) or
+    ((ResultCode = RestartFirst) and not WizardSilent));
+  VoiceFailed := not Started or ((ResultCode <> 0) and (ResultCode <> RestartPending));
+  if Started and (ResultCode = RestartFirst) then
+    SuppressibleMsgBox('Windows must restart before the Dengjen voice can be installed. ' +
+      'Restart, then run this setup again.', mbError, MB_OK, IDOK)
+  else if not Started or ((ResultCode <> 0) and (ResultCode <> RestartPending)) then
     SuppressibleMsgBox('The Dengjen voice could not be installed (code ' + IntToStr(ResultCode) +
-      '). The app is installed. Install the voice later from ' +
-      'https://github.com/ZirekHQ/dengjen/releases.', mbError, MB_OK, IDOK);
+      '). Install it later from https://github.com/ZirekHQ/dengjen/releases.',
+      mbError, MB_OK, IDOK);
 end;
