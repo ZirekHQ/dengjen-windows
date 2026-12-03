@@ -83,10 +83,16 @@ end;
 
 function RunVoiceSetup(var ResultCode: Integer): Boolean;
 begin
-  ExtractTemporaryFile('dengjen-sapi-setup.exe');
-  Result := Exec(ExpandConstant('{tmp}\dengjen-sapi-setup.exe'),
-    '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTEXITCODE=' + IntToStr(RestartPending),
-    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  try
+    ExtractTemporaryFile('dengjen-sapi-setup.exe');
+    Result := Exec(ExpandConstant('{tmp}\dengjen-sapi-setup.exe'),
+      '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTEXITCODE=' + IntToStr(RestartPending),
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  except
+    Log(GetExceptionMessage);
+    ResultCode := -1;
+    Result := False;
+  end;
 end;
 
 { Runs at ssInstall because Setup asks NeedRestart before ssPostInstall. A voice failure does
