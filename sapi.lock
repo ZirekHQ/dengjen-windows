@@ -1,0 +1,4 @@
+# The Dengjen SAPI5 voice installer that the app's installer runs. It comes from a
+# ZirekHQ/dengjen release; bump both lines together.
+version=3.3.1
+sha256=50c431618722d9d6dacd25e70a169d7f85a370ee8a5468af4dc87756f30a5ffc

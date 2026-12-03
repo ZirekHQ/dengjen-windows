@@ -1,0 +1,79 @@
+name: Installer
+
+# Publishes the app, packs it with the SAPI5 voice setup pinned in sapi.lock into one Inno Setup
+# installer, then installs, uses and uninstalls it silently.
+on:
+  pull_request:
+    paths:
+      - "installer/**"
+      - "src/**"
+      - "sapi.lock"
+      - "dengjen.lock"
+      - ".github/workflows/installer.yaml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the dengjen native libraries pinned in dengjen.lock
+        shell: bash
+        run: scripts/build-natives.sh
+      - name: Publish the app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'app'
+          dotnet publish src/Dengjen.App/Dengjen.App.csproj -c Release -o $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE $out
+      - name: Download the SAPI5 voice setup pinned in sapi.lock
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lock = (Get-Content sapi.lock | Where-Object { $_ -match '=' -and $_ -notmatch '^#' }) -join "`n" | ConvertFrom-StringData
+          $name = "dengjen-sapi-$($lock.version)-x64-setup.exe"
+          $setup = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "https://github.com/ZirekHQ/dengjen/releases/download/v$($lock.version)/$name" -OutFile $setup
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $lock.sha256) { throw "$name has SHA-256 $hash, sapi.lock pins $($lock.sha256)" }
+          "VOICE_SETUP=$setup" >> $env:GITHUB_ENV
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $version = (dotnet msbuild src/Dengjen.App/Dengjen.App.csproj -getProperty:Version).Trim()
+          $out = Join-Path $env:RUNNER_TEMP 'installer'
+          & $iscc "/DAppVersion=$version" "/DApp=$(Join-Path $env:RUNNER_TEMP 'app')" "/DVoiceSetup=$env:VOICE_SETUP" "/O$out" installer/dengjen.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem $out | Format-Table Length, Name
+      - name: Install, speak and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'installer') -Filter '*-setup.exe' | Select-Object -First 1
+          & "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File installer/tests/installer.ps1 -Setup $setup.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dengjen-x64-setup
+          path: ${{ runner.temp }}/installer/*-setup.exe
+          if-no-files-found: error

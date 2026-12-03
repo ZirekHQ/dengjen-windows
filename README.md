@@ -6,7 +6,7 @@ This repo is being built in steps (ZirekHQ/dengjen-windows#2):
 
 1. `Dengjen.Core`: the read-aloud session (play, pause, resume, next, previous, read from the caret) and P/Invoke wrappers over `libdengjen_app` for sentence ranges and reading `.txt`, `.md` and `.html` files.
 2. `Dengjen.App` (this step): a WinUI 3 window over it. It speaks through SAPI5, so it uses the Dengjen voice the installer registers, and any other installed voice too. It has the voice picker, speed, clipboard and file open, and save as WAV.
-3. One installer with the app and the SAPI5 voice.
+3. One installer (`installer/dengjen.iss`) with the app and the SAPI5 voice: it installs the app, then runs the Dengjen SAPI5 voice setup from the release pinned in `sapi.lock`. The voice keeps its own entry in Installed apps, so removing the app leaves screen readers speaking Kurmanji.
 
 ## Building and testing
 
