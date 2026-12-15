@@ -13,7 +13,8 @@ The Dengjen app for Windows: a WinUI 3 read-aloud app over the dengjen native li
 - `scripts/build-natives.sh` first (needs git, rustup and a C toolchain; under Git Bash on Windows).
 - `dotnet format --verify-no-changes`
 - `dotnet test`
-- Windows only: `dotnet build src/Dengjen.App/Dengjen.App.csproj`
+- Windows only: `dotnet build src/Dengjen.App/Dengjen.App.csproj -c Release`
+- Windows only: `dotnet format src/Dengjen.App/Dengjen.App.csproj --verify-no-changes --no-restore`
 - Never edit a test to make it pass.
 
 # Docs
